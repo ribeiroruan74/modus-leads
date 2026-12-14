@@ -1,7 +1,5 @@
 -- Testes de RLS, triggers e duplicidade. Rodar após auth_stub.sql + migrations.
 \set ON_ERROR_STOP on
-grant usage on schema public to authenticated;
-grant select, insert, update, delete on all tables in schema public to authenticated;
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'admin@modus.test'),
@@ -97,6 +95,12 @@ do $$ begin
 end $$;
 
 \ir functions_test.sql
+
+-- 8a. Nenhum papel da API pode usar TRUNCATE (ignoraria o RLS)
+do $$ begin
+  assert not has_table_privilege('authenticated', 'public.companies', 'TRUNCATE'), 'authenticated tem TRUNCATE';
+  assert not has_table_privilege('anon', 'public.companies', 'SELECT'), 'anon tem SELECT';
+end $$;
 
 -- 8b. Anônimo não executa funções internas nem de negócio
 reset role;
