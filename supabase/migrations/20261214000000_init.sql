@@ -1,15 +1,17 @@
 -- MODUS.LEADS: schema inicial (Fase 1, com estruturas das Fases 2 e 3 preparadas)
 -- Uso interno da Modus Solutions. Autenticação obrigatória; acesso restrito a membros ativos.
 
-create extension if not exists pgcrypto;
-create extension if not exists citext;
+-- No Supabase, extensões ficam no schema "extensions" (fora do public, como recomenda o advisor).
+create schema if not exists extensions;
+create extension if not exists citext with schema extensions;
+grant usage on schema extensions to anon, authenticated, service_role;
 
 -- ---------------------------------------------------------------------------
 -- Usuários (perfil da equipe interna, ligado ao auth.users do Supabase)
 -- ---------------------------------------------------------------------------
 create table public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
-  email citext not null unique,
+  email extensions.citext not null unique,
   full_name text,
   role text not null default 'member' check (role in ('admin', 'member')),
   -- Novos usuários entram inativos. Um admin precisa ativar (ver README).
@@ -110,7 +112,7 @@ create table public.companies (
   id uuid primary key default gen_random_uuid(),
   name text not null check (length(trim(name)) > 0),
   legal_name text,
-  domain citext,
+  domain extensions.citext,
   website_url text,
   description text,
   segment text,
@@ -301,7 +303,7 @@ create index scrape_runs_user_idx on public.scrape_runs (user_id, created_at des
 -- Triggers: updated_at e histórico automático
 -- ---------------------------------------------------------------------------
 create or replace function public.touch_updated_at()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql set search_path = public as $$
 begin
   new.updated_at = now();
   return new;
@@ -383,11 +385,11 @@ returns table (company_id uuid, company_name text, reason text, matched_value te
 language sql
 stable
 security invoker
-set search_path = public
+set search_path = public, extensions
 as $$
   select c.id, c.name, 'domínio', c.domain::text
     from public.companies c
-   where p_domain is not null and c.domain = p_domain::citext
+   where p_domain is not null and c.domain = p_domain::extensions.citext
   union
   select c.id, c.name, case when ct.kind = 'email' then 'e-mail' else 'telefone' end, ct.value
     from public.contacts ct

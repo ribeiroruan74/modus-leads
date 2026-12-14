@@ -5,7 +5,7 @@ create or replace function public.create_lead(p jsonb)
 returns uuid
 language plpgsql
 security invoker
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   c jsonb := p -> 'company';
@@ -19,7 +19,7 @@ begin
     name, legal_name, domain, website_url, description, segment, products_services, city, state, address,
     product_interest, priority, owner_id, estimated_value, source, notes, next_action, next_action_at
   ) values (
-    c ->> 'name', nullif(c ->> 'legal_name', ''), nullif(c ->> 'domain', '')::citext, nullif(c ->> 'website_url', ''),
+    c ->> 'name', nullif(c ->> 'legal_name', ''), nullif(c ->> 'domain', '')::extensions.citext, nullif(c ->> 'website_url', ''),
     nullif(c ->> 'description', ''), nullif(c ->> 'segment', ''),
     coalesce((select array_agg(x) from jsonb_array_elements_text(coalesce(c -> 'products_services', '[]')) x where trim(x) <> ''), '{}'),
     nullif(c ->> 'city', ''), nullif(c ->> 'state', ''), nullif(c ->> 'address', ''),

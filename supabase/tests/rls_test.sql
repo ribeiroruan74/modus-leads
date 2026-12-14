@@ -2,7 +2,6 @@
 \set ON_ERROR_STOP on
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on all tables in schema public to authenticated;
-grant execute on all functions in schema public to authenticated;
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'admin@modus.test'),
@@ -98,6 +97,22 @@ do $$ begin
 end $$;
 
 \ir functions_test.sql
+
+-- 8b. Anônimo não executa funções internas nem de negócio
+reset role;
+set role anon;
+do $$ begin
+  begin
+    perform public.create_lead('{"company": {"name": "Anon"}}'::jsonb);
+    raise exception 'anon executou create_lead';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.is_admin();
+    raise exception 'anon executou is_admin';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
 
 -- 9. Admin pode excluir (LGPD) e a exclusão cascateia
 reset role;

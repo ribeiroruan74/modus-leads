@@ -92,7 +92,7 @@ cp .env.example .env.local   # preencha as variáveis
 Aplique as migrations em ordem, por um destes caminhos:
 
 - **Supabase CLI:** `supabase link --project-ref <ref>` e depois `supabase db push`
-- **SQL Editor:** rode o conteúdo de `supabase/migrations/20261214000000_init.sql` e depois `20261214000100_functions.sql`
+- **SQL Editor:** rode, em ordem, os três arquivos de `supabase/migrations/` (`..._init.sql`, `..._functions.sql`, `..._harden_function_grants.sql`)
 
 ### 2. Autenticação
 
